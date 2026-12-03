@@ -34,7 +34,7 @@ Claude Code reads this file automatically when it is opened in this folder.
 
 ## How the system works (agreed flow)
 
-1. **Owner reports a lost item** in the app. The owner picks a category and answers questions. A photo is optional. **Open decision (2026-12-01):** today all category questions are optional, so descriptions stay short and vague (real group posts are one line: item + place). Proposed: make every question required, with a "not sure" answer (a choice option, and a small button for text questions), stored as `unknown` and left out of the text used for matching. Not decided yet whether text questions are required too or only the choices.
+1. **Owner reports a lost item** in the app. The owner picks a category and answers questions. A photo is optional. **Decision (2026-12-02): the category questions stay optional, as they are today**; only the category and the description (10+ characters) are required. (Considered and dropped: required questions with a "not sure" answer. Real group posts are one line, item + place, so if the classmates' descriptions turn out too weak to match, revisit this.)
 2. **Finder reports a found item** in the app first, with only the category, place, date and a short description (agreed 2026-11-30; the detailed per-category questions moved to the station as a fallback).
 3. **The finder goes to the Smart Station**, a Raspberry Pi with a camera and a screen next to the locker.
    - The screen shows a per-session (dynamic) QR. The finder scans it with the app.
@@ -103,7 +103,7 @@ Claude Code reads this file automatically when it is opened in this folder.
 - Start with pretrained models only and compare them: DINOv2-small, CLIP, MobileNetV2, ResNet50 and EfficientNet.
 - Filter by category, then use cosine similarity. With several photos, combine scores using max or mean.
 - Set thresholds on real data, not guessed.
-- **Dataset:** 20–30 items with 5–10 photos each, with IDs like `BAG_001`. Split train and test by item. Today there are only 2 items (`CALC_001`, `CALC_002`). Classmates' descriptions come from `ai_lab/collect/server.py`.
+- **Dataset:** 20–30 items with 5–10 photos each, with IDs like `BAG_001`. Split train and test by item. Today there are only 2 items (`CALC_001`, `CALC_002`). Classmates' descriptions come from `ai_lab/collect/server.py` (owner sessions from memory, plus blind/informed impostor sessions that measure how often a non-owner is accepted). `ai_lab/dataset/LFMS_Synthetic_Dataset_Examples.xlsx` is a **synthetic** example file (20 items, 100 owner-style descriptions, 80 templated impostor attempts, a dialect dictionary): used only as a development set for the reader and as a format guide. Its labels are unreliable and its impostor answers are templated, so never take an accuracy or FAR number from it.
 - **Metrics:** precision, recall, F1, Top-K accuracy and time.
 - Use a Siamese network or fine-tuning only if time remains.
 - `ai_lab/dataset/item random reports/` holds screenshots of real AAUP Facebook/WhatsApp posts. It is a **language reference only** (dialect, Arabic-Indic digits, brand names in Arabic letters, very short posts), not a benchmark. It contains personal data (ID cards, names, phone numbers): keep it local, never commit it, never copy names or numbers, and don't send it to external services.
@@ -198,7 +198,6 @@ $env:LFMS_JWT_SECRET = "a-long-random-string"
 ## Still to do (roughly in order)
 
 0. **Questions and data (next):**
-   - Decide and build the required lost-report questions with a "not sure" answer (see the open decision above); update the backend validation, `app/ai/service.py` (skip `unknown` in the matching text), the app and the tests.
    - Change the found form and backend to the agreed flow (no category questions in the form).
    - Add the models from the new ERD: `FoundFact`, the new `ClaimAnswer`; add `clip_embedding`/`dino_embedding`, `text_embedding` and `Match.method` to the report's ERD only if they differ from `models.py`.
    - Collect the real dataset: 20–30 items (several similar ones per category) with station-style photos, then descriptions from classmates, then run `ai_lab/evaluate_descriptions.py` and set the thresholds from the data.
@@ -226,4 +225,5 @@ $env:LFMS_JWT_SECRET = "a-long-random-string"
    - The report now lives in `New folder/CH 1+2.docx`. Section 3.1.10 ALGORITHMS DESIGN (8 algorithms, each with a flowchart) is written. The flowcharts come from `diagrams/algorithms/flowcharts.py`, which writes a PNG and a `.drawio` file for each.
    - ERD (3.1.9) redrawn by `diagrams/er_diagram.py` (PNG + .drawio; the script checks for lines through boxes). Report ERD changes: new `FoundFact` (finder-confirmed facts and fallback answers, optional question_id), `FoundAnswer` removed, images have `clip_embedding` + `dino_embedding`, `LostReport.text_embedding`, `Match.method`, `ClaimAnswer` = fact_id / question / answer / verdict, `Claim.verification_score` removed. The backend `app/models.py` does NOT have these yet (FoundFact, ClaimAnswer changes); build them with the verification flow.
    - Sequence diagram 1 is drawn by `diagrams/sequence_1_found_item_registration.py` (photos first, then the locker check).
+   - 3.1.10.9 Neural Network Background (ANN, CNN, Vision Transformer, why embeddings; figures from `diagrams/nn_background.py`) was added 2026-12-03; Pretrained Models is now 3.1.10.10. Its citations are `[ref]` placeholders.
    - Write the rest of chapter 3 (specifications, standards, constraints, alternatives, requirements), then do the formatting at the end.
