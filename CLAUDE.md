@@ -13,7 +13,8 @@ Claude Code reads this file automatically when it is opened in this folder.
   - Real accounts live in `lfms_backend/seed_users.json`. It is gitignored.
   - Never put passwords in code or chat. Never commit `seed_users.json`, `lfms.db`, `uploads/` or `.venv/`.
 - **University accounts are a core security feature.** Every report, claim and locker opening is tied to a real, identifiable student, so any misuse traces straight back to its owner. There is no anonymous use and no open sign-up; keep it that way and highlight this in the report.
-- **Microsoft 365 login is postponed to Senior 2.** The AAUP tenant blocks student app registrations, so it needs university IT. Don't raise it with the supervisor now.
+- **Microsoft 365 login is built and works on the Android emulator (2026-12-07); not tried on a real phone.** The app `LFMS` is registered in the team's own Entra tenant (multitenant; client ID in `app/config.py` and `lib/services/microsoft_sign_in.dart`). Entra needs the redirect URI `edu.aaup.lfms://auth` under "Mobile and desktop applications". `POST /auth/microsoft` verifies the ID token (`app/microsoft.py`) and creates a student on first sign-in.
+  - **The AAUP tenant check is on by default** (`MS_TENANT_ID` in `app/config.py`, decided 2026-12-07), so only accounts issued by the university sign in, and admins may also use Microsoft login. Highlight this in the report.
 - **Tests:**
   - After changing code, run the tests: backend `pytest`, app `flutter test` and `flutter analyze`.
   - After adding a package or asset, do a full Stop + Run of the app; hot reload is not enough.
@@ -24,6 +25,7 @@ Claude Code reads this file automatically when it is opened in this folder.
 |---|---|
 | `lfms_app/` | Flutter app (students and admin), Flutter 3.41.x |
 | `lfms_backend/` | FastAPI backend (SQLAlchemy, SQLite for now, PostgreSQL later) |
+| `New folder/LFMS Senior 1 Report.docx` | Chapters 1-3 laid out in the older team's report format (built 2026-12-16 from CH 1+2.docx; names filled, student IDs blank) |
 | `New folder/CH 1+2.docx` | The report (chapters 1, 2 and most of 3: hardware, circuits, sequence diagrams, ERD, 3.1.10 algorithms). Older versions sit next to it as `CH 1+2 - before ....docx` |
 | `diagrams/` | Sources of the report's diagrams: `algorithms/flowcharts.py` (8 flowcharts), `er_diagram.py`, `sequence_1_found_item_registration.py`; each writes a PNG and a `.drawio` |
 | GitHub | `wajeehjabribrahim/Senior` (branch `main`) holds the report (`CH 1+2.docx`) and `diagrams/`. The code is not there yet |
@@ -31,6 +33,14 @@ Claude Code reads this file automatically when it is opened in this folder.
 | `Ch2/` | Related-work research |
 | `lfms_proposal.docx` | Original proposal |
 | `locker_wiring_realistic.jpg` | Old wiring picture; its power wiring is wrong (see Hardware below) |
+
+## Supervisor changes (2026-12-03), override the flow below where they differ
+
+- **Storage:** the supervisor asked for category slots (phone, wallet, watch, card, glasses). **The team decided (2026-12-16) to keep the original design: one locker and one station** (see Hardware below). Not yet agreed with the supervisor.
+- **No NLP:** no free text to understand; everything is questions with ready-made answers. This replaces the dialect reader, mCLIP text matching and free descriptions.
+- **AI:** the supervisor says a CNN is enough: category and attribute classifiers (transfer learning, MobileNetV2 proposed; ResNet50 and EfficientNet for comparison) and photo similarity. Verification becomes multiple-choice questions.
+- **Dataset (started):** target about 1500-2000 photos, which needs many different items (about 6-8 per type), split by item. Collected with `lfms_backend/ai_lab/photos/server.py` (phone page; types and choices in `photos/schema.json`) into `ai_lab/dataset/cnn/` (gitignored). Never photograph real personal data on cards.
+- **Report section 3.1.10 and its flowcharts were updated to the CNN + choice-questions design (2026-12-16)**; backup `New folder/CH 1+2 - before cnn.docx`. Sections 3.2-3.7 (specifications, standards, constraints, alternatives, requirements, test plan) were written the same day, in `New folder/CH 1+2.docx`. The ERD and both sequence diagrams were updated too (old versions in `diagrams/before_cnn/`). The use case diagram and chapter 1 were updated too. The code and the text below still describe the old design.
 
 ## How the system works (agreed flow)
 
@@ -176,7 +186,7 @@ $env:LFMS_JWT_SECRET = "a-long-random-string"
 - **Languages:** English and Arabic (RTL). Strings are in `lib/l10n/app_strings.dart`. The language toggle is saved with shared_preferences.
 
 **Screens built:**
-- `login_screen.dart`: university email and password; only AAUP domains are accepted, and the backend checks this too.
+- `login_screen.dart`: the Microsoft button first; a link opens the email + password form (admins and test accounts from `seed_users.json`). The web build has no Microsoft button and shows the form. Only AAUP domains are accepted, and the backend checks this too.
 - `home_screen.dart` (students): three cards for lost, found and "My reports", plus a notification bell.
 - `report_form_screen.dart`: one form for both lost and found reports, with a category, questions, place and date. Lost reports can have up to 3 photos. After a listed place (a faculty or area) is chosen, a small **optional** field (`roomField`) takes the hall or room, e.g. "Hall 305"; it is stored in `location` and shown after the place ("Near the Faculty of Engineering · Hall 305"). For "Other place" the same text is the required place description (`locationField`).
 - `found_next_steps_screen.dart`: tells the finder what to do at the station.
@@ -218,7 +228,7 @@ $env:LFMS_JWT_SECRET = "a-long-random-string"
    - Notify the owner when an admin closes a lost report.
    - Cancel or edit a report.
    - Push notifications (FCM).
-   - Forgot password and Microsoft login (Senior 2).
+   - Forgot password.
 6. **Report:**
    - Finish the hardware section and fix the circuit diagram.
    - Add the measured values.

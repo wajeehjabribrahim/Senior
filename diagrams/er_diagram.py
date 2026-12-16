@@ -26,29 +26,29 @@ E = {  # name: (x, y, attributes)
     "LostAnswer": (295, 290, ["id" + PK, "report_id" + FK, "question_id" + FK, "answer"]),
     "CategoryQuestion": (845, 20, ["id" + PK, "category_id" + FK, "code", "text_en", "text_ar", "answer_type",
                                    "options", "position"]),
-    "FoundImage": (1670, 560, ["id" + PK, "report_id" + FK, "path", "clip_embedding", "dino_embedding", "created_at"]),
+    "FoundImage": (1670, 560, ["id" + PK, "report_id" + FK, "path", "embedding", "created_at"]),
     "Station": (1395, 1100, ["id" + PK, "code", "name", "location", "api_key_hash", "last_seen_at"]),
-    "LostImage": (20, 290, ["id" + PK, "report_id" + FK, "path", "clip_embedding", "dino_embedding", "created_at"]),
-    "LostReport": (20, 560, ["id" + PK, "owner_id" + FK, "category_id" + FK, "place_id" + FK, "description",
-                              "text_embedding", "location", "lost_on", "status", "created_at"]),
+    "LostImage": (20, 290, ["id" + PK, "report_id" + FK, "path", "embedding", "created_at"]),
+    "LostReport": (20, 560, ["id" + PK, "owner_id" + FK, "category_id" + FK, "place_id" + FK,
+                              "location", "lost_on", "status", "created_at"]),
     "Category": (1395, 20, ["id" + PK, "code", "name_en", "name_ar"]),
     "FoundReport": (1395, 560, ["id" + PK, "finder_id" + FK, "category_id" + FK, "place_id" + FK, "locker_id" + FK,
-                               "description", "location", "found_on", "status", "deposited_at", "collected_at",
+                               "location", "found_on", "status", "deposited_at", "collected_at",
                                "created_at"]),
-    "FoundFact": (845, 560, ["id" + PK, "found_report_id" + FK, "question_id" + FK, "kind", "part", "value",
-                             "source", "status", "created_at"]),
+    "FoundFact": (845, 560, ["id" + PK, "found_report_id" + FK, "question_id" + FK, "suggested_value",
+                             "confidence", "value", "source", "created_at"]),
     "StationSession": (1670, 830, ["id" + PK, "station_id" + FK, "found_report_id" + FK, "qr_token", "status",
                                    "expires_at", "created_at"]),
     "Place": (1120, 290, ["id" + PK, "code", "name_en", "name_ar", "position"]),
     "Locker": (1120, 1100, ["id" + PK, "station_id" + FK, "code", "is_occupied", "api_key_hash", "last_seen_at"]),
-    "Match": (20, 830, ["id" + PK, "lost_report_id" + FK, "found_report_id" + FK, "score", "level", "method",
-                         "created_at"]),
+    "Match": (20, 830, ["id" + PK, "lost_report_id" + FK, "found_report_id" + FK, "attribute_score",
+                         "image_score", "level", "method", "created_at"]),
     "LockerEvent": (845, 1100, ["id" + PK, "locker_id" + FK, "user_id" + FK, "found_report_id" + FK, "action",
                                 "allowed", "detail", "created_at"]),
     "User": (570, 1100, ["id" + PK, "email", "full_name", "password_hash", "role", "is_active", "created_at"]),
     "Claim": (20, 1100, ["id" + PK, "match_id" + FK, "claimant_id" + FK, "reviewed_by_id" + FK, "status",
                          "review_note", "created_at", "decided_at"]),
-    "ClaimAnswer": (570, 560, ["id" + PK, "claim_id" + FK, "fact_id" + FK, "question", "answer", "verdict"]),
+    "ClaimAnswer": (570, 560, ["id" + PK, "claim_id" + FK, "fact_id" + FK, "answer", "verdict"]),
     "Notification": (570, 830, ["id" + PK, "user_id" + FK, "found_report_id" + FK, "kind", "title_en", "title_ar",
                                  "body_en", "body_ar", "is_read", "created_at"]),
 }
@@ -66,7 +66,7 @@ R = [
     ("Place", "LostReport", "location of", []),
     ("Place", "FoundReport", "location of", []),
     ("CategoryQuestion", "LostAnswer", "answered by", []),
-    ("CategoryQuestion", "FoundFact", "fallback for", []),
+    ("CategoryQuestion", "FoundFact", "answered in", []),
     ("LostReport", "LostAnswer", "has", []),
     ("LostReport", "LostImage", "has", []),
     ("LostReport", "Match", "matched in", []),
@@ -89,9 +89,13 @@ R = [
 LABEL_AT = {("User", "LostReport"): 0.3, ("Claim", "ClaimAnswer"): 0.3}
 
 
+# Box heights kept where the straight relationship lines need them to stay clear of each other.
+MIN_LINES = {"LostReport": 10, "FoundReport": 12, "LostImage": 6, "FoundImage": 6, "FoundFact": 9, "ClaimAnswer": 6}
+
+
 def box(name):
     x, y, attrs = E[name]
-    return x, y, W, HEAD + LINE * len(attrs) + 8
+    return x, y, W, HEAD + LINE * max(len(attrs), MIN_LINES.get(name, 0)) + 8
 
 
 def center(name):
